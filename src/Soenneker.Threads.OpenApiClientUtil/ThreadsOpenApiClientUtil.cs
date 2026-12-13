@@ -20,19 +20,20 @@ public sealed class ThreadsOpenApiClientUtil : IThreadsOpenApiClientUtil
 
     public ThreadsOpenApiClientUtil(IThreadsOpenApiHttpClient httpClientUtil, IConfiguration configuration)
     {
-        _client = new AsyncSingleton<ThreadsOpenApiClient>(async token =>
+        _client = new AsyncSingleton<ThreadsOpenApiClient>((httpClientUtil, configuration), static async (state, token) =>
         {
-            HttpClient httpClient = await httpClientUtil.Get(token).NoSync();
+            var (clientProvider, config) = ((IThreadsOpenApiHttpClient, IConfiguration))state;
+            HttpClient httpClient = await clientProvider.Get(token).NoSync();
 
-            var apiKey = configuration.GetStringStrict("Threads:AccessToken");
-            string authHeaderName = configuration["Threads:AuthHeaderName"] ?? "Authorization";
-            string authHeaderValueTemplate = configuration["Threads:AuthHeaderValueTemplate"] ?? "Bearer {token}";
+            var apiKey = config.GetStringStrict("Threads:AccessToken");
+            string authHeaderName = config["Threads:AuthHeaderName"] ?? "Authorization";
+            string authHeaderValueTemplate = config["Threads:AuthHeaderValueTemplate"] ?? "Bearer {token}";
             string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             var requestAdapter = new HttpClientRequestAdapter(new GenericAuthenticationProvider(headerName: authHeaderName, headerValue: authHeaderValue),
                 httpClient: httpClient);
 
-            string? baseUrl = configuration["Threads:ClientBaseUrl"];
+            string? baseUrl = config["Threads:ClientBaseUrl"];
             if (!string.IsNullOrWhiteSpace(baseUrl)) requestAdapter.BaseUrl = baseUrl;
             return new ThreadsOpenApiClient(requestAdapter);
         });
