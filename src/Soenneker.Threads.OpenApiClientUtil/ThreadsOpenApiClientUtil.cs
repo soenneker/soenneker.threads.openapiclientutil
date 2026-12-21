@@ -27,8 +27,8 @@ public sealed class ThreadsOpenApiClientUtil : IThreadsOpenApiClientUtil
 
             var apiKey = config.GetStringStrict("Threads:AccessToken");
             string authHeaderName = config["Threads:AuthHeaderName"] ?? "Authorization";
-            string authHeaderValueTemplate = config["Threads:AuthHeaderValueTemplate"] ?? "Bearer {token}";
-            string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
+            string? template = config["Threads:AuthHeaderValueTemplate"];
+            string authHeaderValue = template is null ? "Bearer " + apiKey : template.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             var requestAdapter = new HttpClientRequestAdapter(new GenericAuthenticationProvider(headerName: authHeaderName, headerValue: authHeaderValue),
                 httpClient: httpClient);
